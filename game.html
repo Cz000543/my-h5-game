@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>轻休闲闯关 · 找不同与问答</title>
+    <style>
+        :root {
+            --bg: #fff8ed;
+            --card: #fffef5;
+            --primary: #f9a826;
+            --primary-dark: #d4891a;
+            --accent: #ff6b6b;
+            --green: #51cf66;
+            --text: #4a3728;
+            --text-light: #7a5c40;
+            --gold: #f0c040;
+            --shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+            --radius: 22px;
+            --font: 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', system-ui, sans-serif;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: var(--font);
+            background: linear-gradient(135deg, #fdf3d1 0%, #fceabb 30%, #f9dcc4 60%, #f8e8d0 100%);
+            background-attachment: fixed;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 12px;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .game-container {
+            width: 100%;
+            max-width: 420px;
+            height: 720px;
+            max-height: 90vh;
+            background: var(--card);
+            border-radius: 36px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.18), 0 0 0 3px #f5d5a0, inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        /* 顶部装饰条 */
+        .top-bar {
+            height: 6px;
+            background: linear-gradient(90deg, #ffb347, #ff6b6b, #f9a826, #51cf66, #ffb347);
+            border-radius: 36px 36px 0 0;
+            flex-shrink: 0;
+            animation: shimmer 3s infinite linear;
+            background-size: 200% 100%;
+        }
+        @keyframes shimmer {
+            0% {
+                background-position: 200% 0;
+            }
+            100% {
+                background-position: -200% 0;
+            }
+        }
+        /* 页面容器 */
+        .pages-wrapper {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+        }
+        .page {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+            flex-direction: column;
+            padding: 16px 18px 20px;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            opacity: 0;
+            transform: translateY(12px);
+            transition: opacity 0.35s ease, transform 0.35s ease;
+        }
+        .page.active {
+            display: flex;
+            opacity: 1;
+            transform: translateY(0);
+        }
+        /* 标题 */
+        .page-title {
+            font-size: 1.7rem;
+            font-weight: 800;
+            color: #5c3d1e;
+            text-align: center;
+            letter-spacing: 1px;
+            margin-bottom: 6px;
+            text-shadow: 1px 1px 0 rgba(255, 200, 100, 0.5);
+        }
+        .page-subtitle {
+            font-size: 0.9rem;
+            color: #9b7a5a;
+            text-align: center;
+            margin-bottom: 14px;
+            font-weight: 500;
+        }
+        /* 按钮 */
+        .btn {
+            display: inline-block;
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            border-radius: 30px;
+            padding: 13px 26px;
+            font-size: 1.05rem;
+            font-weight: 700;
+            cursor: pointer;
+            letter-spacing: 0.5px;
+            box-shadow: 0 5px 0 var(--primary-dark), 0 8px 18px rgba(0, 0, 0, 0.12);
+            transition: all 0.12s ease;
+            text-align: center;
+            position: relative;
+            -webkit-tap-highlight-color: transparent;
+            white-space: nowrap;
+        }
+        .btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 var(--primary-dark), 0 3px 8px rgba(0, 0, 0, 0.12);
+        }
+        .btn-sm {
+            padding: 10px 18px;
+            font-size: 0.9rem;
+            border-radius: 22px;
+            box-shadow: 0 4px 0 #c07a15, 0 5px 10px rgba(0, 0, 0, 0.1);
+        }
+        .btn-accent {
+            background: var(--accent);
+            box-shadow: 0 5px 0 #d94a4a, 0 8px 18px rgba(0, 0, 0, 0.12);
+        }
+        .btn-green {
+            background: var(--green);
+            box-shadow: 0 5px 0 #3da84a, 0 8px 18px rgba(0, 0, 0, 0.12);
+        }
+        .btn-outline {
+            background: #fff;
+            color: #5c3d1e;
+            border: 2px solid #e0c090;
+            box-shadow: 0 3px 0 #d4b080, 0 5px 10px rgba(0, 0, 0, 0.06);
+        }
+        /* 卡片 */
+        .card {
+            background: #fffef9;
+            border-radius: var(--radius);
+            padding: 16px;
+            box-shadow: var(--shadow);
+            border: 2px solid #f0ddbc;
+            margin-bottom: 12px;
+        }
+        /* 弹窗 */
+        .modal-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.55);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 200;
+            backdrop-filter: blur(3px);
+            -webkit-backdrop-filter: blur(3px);
+        }
+        .modal-overlay.show {
+            display: flex;
+        }
+        .modal-box {
+            background: #fffef8;
+            border-radius: 28px;
+            padding: 28px 22px 22px;
+            text-align: center;
+            width: 82%;
+            max-width: 340px;
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+            border: 3px solid #fbc97e;
+            animation: popIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes popIn {
+            0% {
+                transform: scale(0.5);
+                opacity: 0;
+            }
+            60% {
+                transform: scale(1.08);
+                opacity: 1;
+            }
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+        .modal-icon {
+            font-size: 3.5rem;
+            display: block;
+            animation: bounceIcon 0.6s ease-out;
+        }
+        @keyframes bounceIcon {
+            0% {
+                transform: translateY(-40px);
+                opacity: 0;
+            }
+            50% {
+                transform: translateY(8px);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(0);
+            }
+        }
+        .modal-msg {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #4a3728;
+            margin: 10px 0 16px;
+        }
+        /* 浮动动画 */
+        @keyframes float {
+            0%,
+            100% {
+                transform: translateY(0px);
+            }
+            50% {
+                transform: translateY(-10px);
+            }
+        }
+        .floating {
+            animation: float 2.8s infinite ease-in-out;
+        }
+        /* 脉冲 */
+        @keyframes pulse {
+            0%,
+            100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.12);
+            }
+        }
+        .pulse {
+            animation: pulse 1.5s infinite ease-in-out;
+        }
+        /* 进度条 */
+        .progress-wrap {
+            width: 100%;
+            height: 20px;
+            background: #e8d8bc;
+            border-radius: 14px;
+            margin: 10px 0;
+            overflow: hidden;
+            border: 2px solid #d4b896;
+        }
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #ffb347, #f9d423, #ffb347);
+            background-size: 200% 100%;
+            border-radius: 14px;
+            transition: width 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+            animation: progressShine 2s infinite linear;
+        }
+        @keyframes progressShine {
+            0% {
+                background-position: 200% 0;
+            }
+            100% {
+                background-position: -200% 0;
+            }
+        }
+        /* 物品网格 */
+        .item-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: center;
+            padding: 8px 0;
+        }
+        .item-card {
+            width: 70px;
+            height: 70px;
+            background: #fffef7;
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.3rem;
+            cursor: pointer;
+            border: 3px solid #ecd9b0;
+            box-shadow: 0 4px 0 #d4b880, 0 6px 12px rgba(0, 0, 0, 0.06);
+            transition: all 0.15s ease;
+            position: relative;
+        }
+        .item-card:active {
+            transform: scale(0.88);
+            box-shadow: 0 1px 0 #d4b880, 0 2px 4px rgba(0, 0, 0, 0.06);
+        }
+        .item-card.collected {
+            animation: collectPop 0.45s ease-out forwards;
+            pointer-events: none;
+        }
+        @keyframes collectPop {
+            0% {
+                transform: scale(1);
+                opacity: 1;
+            }
+            40% {
+                transform: scale(1.3);
+                opacity: 0.7;
+            }
+            100% {
+                transform: scale(0.3);
+                opacity: 0.2;
+                border-color: #51cf66;
+                background: #e8f8e8;
+            }
+        }
+        /* 找不同区域 */
+        .diff-row {
+            display: flex;
+            gap: 14px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin: 8px 0;
+        }
+        .diff-box {
+            width: 62px;
+            height: 62px;
+            background: #fffef7;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            border: 3px solid #e8d5b0;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 3px 0 #d4b880;
+            position: relative;
+        }
+        .diff-box:active {
+            transform: scale(0.9);
+        }
+        .diff-box.highlight-correct {
+            border-color: #51cf66 !important;
+            background: #e6ffe6 !important;
+            animation: pulse 0.5s ease 3;
+        }
+        .diff-box.highlight-wrong {
+            border-color: #ff6b6b !important;
+            background: #ffe8e8 !important;
+            animation: shake 0.5s ease;
+        }
+        @keyframes shake {
+            0%,
+            100% {
+                transform: translateX(0);
+            }
+            25% {
+                transform: translateX(-8px);
+            }
+            50% {
+                transform: translateX(8px);
+            }
+            75% {
+                transform: translateX(-5px);
+            }
+        }
+        .diff-label {
+            text-align: center;
+            font-size: 0.85rem;
+            color: #7a5c40;
+            font-weight: 600;
+            margin: 4px 0;
+        }
+        /* 问答选项 */
+        .quiz-option {
+            width: 100%;
+            padding: 14px 18px;
+            background: #fffef7;
+            border: 3px solid #e8d5b0;
+            border-radius: 20px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-align: center;
+            color: #4a3728;
+            transition: all 0.2s ease;
+            box-shadow: 0 3px 0 #d4b880;
+            margin: 6px 0;
+        }
+        .quiz-option:active {
+            transform: scale(0.96);
+        }
+        .quiz-option.correct-pick {
+            border-color: #51cf66 !important;
+            background: #e6ffe6 !important;
+            animation: pulse 0.4s ease 2;
+        }
+        .quiz-option.wrong-pick {
+            border-color: #ff6b6b !important;
+            background: #ffe8e8 !important;
+            animation: shake 0.5s ease;
+        }
+        /* 星星装饰 */
+        .star-decor {
+            position: absolute;
+            pointer-events: none;
+            font-size: 1.2rem;
+            animation: starFloat 1.5s ease-out forwards;
+            z-index: 50;
+        }
+        @keyframes starFloat {
+            0% {
+                transform: translateY(0) scale(1);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-80px) scale(0.2);
+                opacity: 0;
+            }
+        }
+        /* 音乐开关 */
+        .music-toggle {
+            position: absolute;
+            top: 14px;
+            right: 16px;
+            z-index: 300;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: #fffef7;
+            border: 2px solid #e8d5b0;
+            cursor: pointer;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            transition: all 0.2s;
+        }
+        .music-toggle:active {
+            transform: scale(0.9);
+        }
+        /* 结算星星 */
+        .result-stars {
+            font-size: 2.8rem;
+            letter-spacing: 8px;
+            text-align: center;
+            animation: float 2s infinite ease-in-out;
+        }
+        /* 响应式微调 */
+        @media (max-width: 380px) {
+            .page-title {
+                font-size: 1.4rem;
+            }
+            .diff-box {
+                width: 50px;
+                height: 50px;
+                font-size: 2rem;
+            }
+            .item-card {
+                width: 58px;
+                height: 58px;
+                font-size: 1.8rem;
+            }
+            .btn {
+                padding: 11px 20px;
+                font-size: 0.9rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container" id="gameContainer">
+        <!-- 顶部装饰条 -->
+        <div class="top-bar"></div>
+
+        <!-- 音乐开关 -->
+        <div class="music-toggle" id="musicToggle" title="音乐开关">🎵</div>
+
+        <!-- 页面容器 -->
+        <div class="pages-wrapper">
+
+            <!-- 页面1：首页 -->
+            <div class="page active" id="pageHome">
+                <div style="flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;">
+                    <div style="font-size:4.5rem;margin-bottom:8px;" class="floating">🌿✨</div>
+                    <h1 class="page-title" style="font-size:2.2rem;">轻休闲闯关</h1>
+                    <p class="page-subtitle" style="font-size:1rem;">找不同 · 物品收集 · 趣味问答</p>
+                    <div style="display:flex;gap:12px;font-size:2.5rem;margin:12px 0;" class="floating">🔍🎒❓</div>
+                    <button class="btn" id="btnStart" style="margin-top:18px;width:75%;font-size:1.2rem;">🌟 开始冒险</button>
+                    <button class="btn btn-outline btn-sm" id="btnRules" style="margin-top:10px;">📖 游戏说明</button>
+                </div>
+            </div>
+
+            <!-- 页面2：规则说明 -->
+            <div class="page" id="pageRules">
+                <h2 class="page-title">📖 游戏说明</h2>
+                <div class="card">
+                    <p style="font-weight:700;margin-bottom:8px;">🎯 三大挑战：</p>
+                    <p>🔎 <b>找不同闯关</b>（3关）<br>找出左右两组中不同的那个物品</p>
+                    <p style="margin-top:6px;">🎒 <b>物品点击挑战</b><br>从物品堆中收集3个指定目标</p>
+                    <p style="margin-top:6px;">❓ <b>趣味问答</b><br>回答一道趣味知识题</p>
+                </div>
+                <p style="text-align:center;color:#9b7a5a;margin:8px 0;">全部通关后查看结算评价 🏆</p>
+                <button class="btn" id="btnRulesBack" style="margin-top:8px;">👈 返回首页</button>
+            </div>
+
+            <!-- 页面3：找不同第1关 -->
+            <div class="page" id="pageDiff1">
+                <h2 class="page-title">🔎 找不同 · 第一关</h2>
+                <p class="page-subtitle">点击<strong>不同</strong>的那个物品</p>
+                <p style="text-align:center;color:#5c3d1e;font-weight:600;">🍎🍊🍋🍇 — 哪一组有不同？</p>
+                <div style="display:flex;gap:30px;justify-content:center;margin:12px 0;">
+                    <div style="text-align:center;"><span style="font-size:2.8rem;">🍎🍊🍋🍇</span><br><small>左组</small></div>
+                    <div style="text-align:center;"><span style="font-size:2.8rem;">🍎🍊🍌🍇</span><br><small>右组</small></div>
+                </div>
+                <p style="text-align:center;color:#9b7a5a;">右组第3个变成了🍌，点击它！</p>
+                <div class="diff-row" id="diffRow1">
+                    <div class="diff-box" data-diff="0">🍎</div>
+                    <div class="diff-box" data-diff="1">🍊</div>
+                    <div class="diff-box" data-diff="2" id="correctDiff1">🍌</div>
+                    <div class="diff-box" data-diff="3">🍇</div>
+                </div>
+                <p id="diffFeedback1" style="text-align:center;min-height:24px;color:#5c3d1e;font-weight:600;"></p>
+                <button class="btn btn-green" id="btnToDiff2" style="display:none;margin-top:6px;">✅ 下一关 ➡️</button>
+            </div>
+
+            <!-- 页面4：找不同第2关 -->
+            <div class="page" id="pageDiff2">
+                <h2 class="page-title">🔎 找不同 · 第二关</h2>
+                <p class="page-subtitle">动物乐园中谁不一样？</p>
+                <div style="display:flex;gap:30px;justify-content:center;margin:12px 0;">
+                    <div style="text-align:center;"><span style="font-size:2.8rem;">🐱🐶🐰🐻</span><br><small>左组</small></div>
+                    <div style="text-align:center;"><span style="font-size:2.8rem;">🐱🐶🐼🐻</span><br><small>右组</small></div>
+                </div>
+                <p style="text-align:center;color:#9b7a5a;">右组第3个🐼替换了🐰</p>
+                <div class="diff-row" id="diffRow2">
+                    <div class="diff-box" data-diff="0">🐱</div>
+                    <div class="diff-box" data-diff="1">🐶</div>
+                    <div class="diff-box" data-diff="2" id="correctDiff2">🐼</div>
+                    <div class="diff-box" data-diff="3">🐻</div>
+                </div>
+                <p id="diffFeedback2" style="text-align:center;min-height:24px;color:#5c3d1e;font-weight:600;"></p>
+                <button class="btn btn-green" id="btnToDiff3" style="display:none;margin-top:6px;">✅ 下一关 ➡️</button>
+            </div>
+
+            <!-- 页面5：找不同第3关 -->
+            <div class="page" id="pageDiff3">
+                <h2 class="page-title">🔎 找不同 · 第三关</h2>
+                <p class="page-subtitle">形状颜色找茬</p>
+                <div style="display:flex;gap:30px;justify-content:center;margin:12px 0;">
+                    <div style="text-align:center;"><span style="font-size:2.8rem;">🔴🔵🟢🟡</span><br><small>左组</small></div>
+                    <div style="text-align:center;"><span style="font-size:2.8rem;">🔴🔵🟣🟡</span><br><small>右组</small></div>
+                </div>
+                <p style="text-align:center;color:#9b7a5a;">右组第3个🟣替换了🟢</p>
+                <div class="diff-row" id="diffRow3">
+                    <div class="diff-box" data-diff="0">🔴</div>
+                    <div class="diff-box" data-diff="1">🔵</div>
+                    <div class="diff-box" data-diff="2" id="correctDiff3">🟣</div>
+                    <div class="diff-box" data-diff="3">🟡</div>
+                </div>
+                <p id="diffFeedback3" style="text-align:center;min-height:24px;color:#5c3d1e;font-weight:600;"></p>
+                <button class="btn btn-green" id="btnToItem" style="display:none;margin-top:6px;">✅ 进入物品挑战 ➡️</button>
+            </div>
+
+            <!-- 页面6：物品点击挑战 -->
+            <div class="page" id="pageItemCollect">
+                <h2 class="page-title">🎒 物品点击挑战</h2>
+                <p class="page-subtitle">收集指定物品（共3个）</p>
+                <div style="text-align:center;font-size:1.8rem;margin:4px 0;">
+                    目标：⭐星星 🍄蘑菇 🪶羽毛
+                </div>
+                <div class="progress-wrap">
+                    <div class="progress-fill" id="itemProgressFill" style="width:0%;"></div>
+                </div>
+                <p style="text-align:center;font-weight:700;color:#5c3d1e;">已收集：<span id="collectedCount">0</span>/3</p>
+                <div class="item-grid" id="itemGrid">
+                    <div class="item-card" data-item="star">⭐</div>
+                    <div class="item-card" data-item="mushroom">🍄</div>
+                    <div class="item-card" data-item="feather">🪶</div>
+                    <div class="item-card" data-item="gem">💎</div>
+                    <div class="item-card" data-item="leaf">🍃</div>
+                    <div class="item-card" data-item="flower">🌸</div>
+                </div>
+                <p id="itemFeedback" style="text-align:center;min-height:22px;color:#5c3d1e;font-weight:600;"></p>
+                <button class="btn btn-green" id="btnToQuiz" style="display:none;margin-top:6px;">✅ 去趣味问答 ➡️</button>
+            </div>
+
+            <!-- 页面7：趣味问答 -->
+            <div class="page" id="pageQuiz">
+                <h2 class="page-title">❓ 趣味问答</h2>
+                <p class="page-subtitle">答对即可通关</p>
+                <div class="card" style="text-align:center;font-size:1.1rem;font-weight:600;" id="quizQuestionText">
+                    🤔 什么东西越洗越脏？
+                </div>
+                <div id="quizOptionsContainer" style="margin-top:10px;">
+                    <div class="quiz-option" data-answer="water">💧 水</div>
+                    <div class="quiz-option" data-answer="towel">🧻 毛巾</div>
+                    <div class="quiz-option" data-answer="soap">🧼 肥皂</div>
+                    <div class="quiz-option" data-answer="hand">🖐️ 手</div>
+                </div>
+                <p id="quizFeedback" style="text-align:center;min-height:24px;color:#5c3d1e;font-weight:600;"></p>
+                <button class="btn btn-accent" id="btnToResult" style="display:none;margin-top:6px;">🏆 查看结算 ➡️</button>
+            </div>
+
+            <!-- 页面8：结算展示 -->
+            <div class="page" id="pageResult">
+                <h2 class="page-title">🏆 冒险结算</h2>
+                <div class="result-stars">⭐⭐⭐</div>
+                <div class="card" style="text-align:center;">
+                    <p style="font-size:1.3rem;font-weight:700;">🎉 恭喜通关！</p>
+                    <p>找不同：3/3 关 ✅</p>
+                    <p>物品收集：3/3 个 ✅</p>
+                    <p>趣味问答：答对 ✅</p>
+                    <p style="margin-top:8px;color:#f9a826;font-weight:700;">评价：完美探险家 🏅</p>
+                </div>
+                <button class="btn" id="btnRestart" style="margin-top:10px;">🔄 重新开始</button>
+            </div>
+
+        </div><!-- pages-wrapper end -->
+
+        <!-- 弹窗层 -->
+        <div class="modal-overlay" id="feedbackModal">
+            <div class="modal-box">
+                <span class="modal-icon" id="modalIcon">✅</span>
+                <p class="modal-msg" id="modalMessage">正确！</p>
+                <button class="btn btn-sm" id="modalCloseBtn">继续</button>
+            </div>
+        </div>
+    </div><!-- game-container end -->
+
+    <script>
+        (function() {
+            // ==================== DOM引用 ====================
+            const pages = {
+                home: document.getElementById('pageHome'),
+                rules: document.getElementById('pageRules'),
+                diff1: document.getElementById('pageDiff1'),
+                diff2: document.getElementById('pageDiff2'),
+                diff3: document.getElementById('pageDiff3'),
+                item: document.getElementById('pageItemCollect'),
+                quiz: document.getElementById('pageQuiz'),
+                result: document.getElementById('pageResult'),
+            };
+
+            const modal = document.getElementById('feedbackModal');
+            const modalIcon = document.getElementById('modalIcon');
+            const modalMessage = document.getElementById('modalMessage');
+            const modalCloseBtn = document.getElementById('modalCloseBtn');
+            const musicToggle = document.getElementById('musicToggle');
+
+            // 进度相关
+            const itemProgressFill = document.getElementById('itemProgressFill');
+            const collectedCountEl = document.getElementById('collectedCount');
+            let collectedItems = [];
+            const targetItems = ['star', 'mushroom', 'feather'];
+
+            // 找不同状态
+            let diff1Solved = false;
+            let diff2Solved = false;
+            let diff3Solved = false;
+            let quizSolved = false;
+
+            // ==================== 页面跳转 ====================
+            function showPage(pageName) {
+                Object.values(pages).forEach(p => p.classList.remove('active'));
+                if (pages[pageName]) {
+                    pages[pageName].classList.add('active');
+                    // 滚动到顶部
+                    pages[pageName].scrollTop = 0;
+                }
+            }
+
+            // ==================== 弹窗 ====================
+            function showModal(icon, msg, callback) {
+                modalIcon.textContent = icon;
+                modalMessage.textContent = msg;
+                modal.classList.add('show');
+                // 重新触发弹窗动画
+                const box = modal.querySelector('.modal-box');
+                box.style.animation = 'none';
+                box.offsetHeight;
+                box.style.animation = 'popIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275)';
+                modalIcon.style.animation = 'none';
+                modalIcon.offsetHeight;
+                modalIcon.style.animation = 'bounceIcon 0.6s ease-out';
+
+                modalCloseBtn.onclick = function() {
+                    modal.classList.remove('show');
+                    if (callback) callback();
+                };
+                // 点击遮罩关闭
+                modal.onclick = function(e) {
+                    if (e.target === modal) {
+                        modal.classList.remove('show');
+                        if (callback) callback();
+                    }
+                };
+            }
+
+            // ==================== 飘星特效 ====================
+            function spawnStar(x, y) {
+                const star = document.createElement('span');
+                star.className = 'star-decor';
+                star.textContent = '⭐';
+                star.style.left = x + 'px';
+                star.style.top = y + 'px';
+                document.getElementById('gameContainer').appendChild(star);
+                setTimeout(() => star.remove(), 1500);
+            }
+
+            // ==================== 背景音乐系统 ====================
+            let audioCtx = null;
+            let musicPlaying = false;
+            let musicInterval = null;
+            let masterGain = null;
+
+            function initAudio() {
+                if (!audioCtx) {
+                    audioCtx = new(window.AudioContext || window.webkitAudioContext)();
+                    masterGain = audioCtx.createGain();
+                    masterGain.gain.value = 0.06;
+                    masterGain.connect(audioCtx.destination);
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+            }
+
+            function playNote(freq, startTime, duration, gainVal = 0.06) {
+                if (!audioCtx || !masterGain) return;
+                const osc = audioCtx.createOscillator();
+                const noteGain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.value = freq;
+                noteGain.gain.setValueAtTime(gainVal, startTime);
+                noteGain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+                osc.connect(noteGain);
+                noteGain.connect(masterGain);
+                osc.start(startTime);
+                osc.stop(startTime + duration);
+            }
+
+            function startMusic() {
+                if (musicPlaying) return;
+                initAudio();
+                musicPlaying = true;
+                musicToggle.textContent = '🎵';
+                const now = audioCtx.currentTime;
+                // 简短旋律循环
+                const melody = [
+                    { freq: 523, dur: 0.35 },
+                    { freq: 587, dur: 0.35 },
+                    { freq: 659, dur: 0.35 },
+                    { freq: 587, dur: 0.35 },
+                    { freq: 523, dur: 0.35 },
+                    { freq: 440, dur: 0.35 },
+                    { freq: 523, dur: 0.5 },
+                    { freq: 0, dur: 0.2 },
+                ];
+                let loopDuration = melody.reduce((sum, n) => sum + n.dur, 0);
+
+                function playLoop(startOffset = 0) {
+                    if (!musicPlaying || !audioCtx) return;
+                    let t = audioCtx.currentTime + 0.05;
+                    melody.forEach(n => {
+                        if (n.freq > 0) {
+                            playNote(n.freq, t, n.dur * 0.85, 0.05);
+                        }
+                        t += n.dur;
+                    });
+                }
+                playLoop();
+                musicInterval = setInterval(() => {
+                    if (musicPlaying && audioCtx) playLoop();
+                }, loopDuration * 1000);
+            }
+
+            function stopMusic() {
+                musicPlaying = false;
+                musicToggle.textContent = '🔇';
+                if (musicInterval) {
+                    clearInterval(musicInterval);
+                    musicInterval = null;
+                }
+            }
+
+            function toggleMusic() {
+                if (musicPlaying) {
+                    stopMusic();
+                } else {
+                    startMusic();
+                }
+            }
+
+            musicToggle.addEventListener('click', (e) => {
+                e.stopPropagation();
+                toggleMusic();
+            });
+
+            // 首次交互启动音乐
+            document.addEventListener('click', function firstTouch() {
+                initAudio();
+                if (!musicPlaying) startMusic();
+            }, { once: true });
+
+            // ==================== 按钮事件绑定 ====================
+            document.getElementById('btnStart').addEventListener('click', () => {
+                initAudio();
+                if (!musicPlaying) startMusic();
+                showPage('diff1');
+            });
+
+            document.getElementById('btnRules').addEventListener('click', () => {
+                showPage('rules');
+            });
+
+            document.getElementById('btnRulesBack').addEventListener('click', () => {
+                showPage('home');
+            });
+
+            // ==================== 找不同第1关 ====================
+            const diffRow1 = document.getElementById('diffRow1');
+            const diffFeedback1 = document.getElementById('diffFeedback1');
+            const btnToDiff2 = document.getElementById('btnToDiff2');
+
+            diffRow1.addEventListener('click', function(e) {
+                if (diff1Solved) return;
+                const box = e.target.closest('.diff-box');
+                if (!box) return;
+                const diffVal = box.getAttribute('data-diff');
+                if (diffVal === '2') {
+                    // 正确
+                    diff1Solved = true;
+                    box.classList.add('highlight-correct');
+                    diffFeedback1.textContent = '✅ 正确！香蕉🍌就是不同的那个';
+                    diffFeedback1.style.color = '#51cf66';
+                    btnToDiff2.style.display = 'inline-block';
+                    showModal('🎉', '太棒了！找到了不同之处！', () => {
+                        btnToDiff2.scrollIntoView({ behavior: 'smooth' });
+                    });
+                    spawnStarEvent(box);
+                } else {
+                    // 错误
+                    box.classList.add('highlight-wrong');
+                    setTimeout(() => box.classList.remove('highlight-wrong'), 500);
+                    diffFeedback1.textContent = '❌ 这个是一样的哦，再找找看~';
+                    diffFeedback1.style.color = '#ff6b6b';
+                    showModal('🤔', '这个位置是一样的，再仔细观察吧！');
+                }
+            });
+
+            btnToDiff2.addEventListener('click', () => showPage('diff2'));
+
+            function spawnStarEvent(el) {
+                const rect = el.getBoundingClientRect();
+                const containerRect = document.getElementById('gameContainer').getBoundingClientRect();
+                const x = rect.left - containerRect.left + rect.width / 2;
+                const y = rect.top - containerRect.top;
+                spawnStar(x, y);
+            }
+
+            // ==================== 找不同第2关 ====================
+            const diffRow2 = document.getElementById('diffRow2');
+            const diffFeedback2 = document.getElementById('diffFeedback2');
+            const btnToDiff3 = document.getElementById('btnToDiff3');
+
+            diffRow2.addEventListener('click', function(e) {
+                if (diff2Solved) return;
+                const box = e.target.closest('.diff-box');
+                if (!box) return;
+                const diffVal = box.getAttribute('data-diff');
+                if (diffVal === '2') {
+                    diff2Solved = true;
+                    box.classList.add('highlight-correct');
+                    diffFeedback2.textContent = '✅ 正确！熊猫🐼就是不同的那个';
+                    diffFeedback2.style.color = '#51cf66';
+                    btnToDiff3.style.display = 'inline-block';
+                    showModal('🎉', '又找到了！观察力满分！', () => {
+                        btnToDiff3.scrollIntoView({ behavior: 'smooth' });
+                    });
+                    spawnStarEvent(box);
+                } else {
+                    box.classList.add('highlight-wrong');
+                    setTimeout(() => box.classList.remove('highlight-wrong'), 500);
+                    diffFeedback2.textContent = '❌ 这个位置一样哦，再仔细看看~';
+                    diffFeedback2.style.color = '#ff6b6b';
+                    showModal('🤔', '这个位置是一样的，再仔细观察吧！');
+                }
+            });
+
+            btnToDiff3.addEventListener('click', () => showPage('diff3'));
+
+            // ==================== 找不同第3关 ====================
+            const diffRow3 = document.getElementById('diffRow3');
+            const diffFeedback3 = document.getElementById('diffFeedback3');
+            const btnToItem = document.getElementById('btnToItem');
+
+            diffRow3.addEventListener('click', function(e) {
+                if (diff3Solved) return;
+                const box = e.target.closest('.diff-box');
+                if (!box) return;
+                const diffVal = box.getAttribute('data-diff');
+                if (diffVal === '2') {
+                    diff3Solved = true;
+                    box.classList.add('highlight-correct');
+                    diffFeedback3.textContent = '✅ 正确！紫色圆🟣就是不同的那个';
+                    diffFeedback3.style.color = '#51cf66';
+                    btnToItem.style.display = 'inline-block';
+                    showModal('🎉', '三关全过！进入物品挑战！', () => {
+                        btnToItem.scrollIntoView({ behavior: 'smooth' });
+                    });
+                    spawnStarEvent(box);
+                } else {
+                    box.classList.add('highlight-wrong');
+                    setTimeout(() => box.classList.remove('highlight-wrong'), 500);
+                    diffFeedback3.textContent = '❌ 这个一样哦，再找找~';
+                    diffFeedback3.style.color = '#ff6b6b';
+                    showModal('🤔', '这个位置是一样的，再仔细观察吧！');
+                }
+            });
+
+            btnToItem.addEventListener('click', () => {
+                // 重置物品收集状态
+                collectedItems = [];
+                updateItemProgress();
+                // 恢复所有物品卡片
+                document.querySelectorAll('#itemGrid .item-card').forEach(card => {
+                    card.classList.remove('collected');
+                    card.style.pointerEvents = 'auto';
+                });
+                document.getElementById('itemFeedback').textContent = '';
+                document.getElementById('btnToQuiz').style.display = 'none';
+                showPage('item');
+            });
+
+            // ==================== 物品点击挑战 ====================
+            const itemGrid = document.getElementById('itemGrid');
+            const itemFeedback = document.getElementById('itemFeedback');
+            const btnToQuiz = document.getElementById('btnToQuiz');
+
+            function updateItemProgress() {
+                const count = collectedItems.length;
+                const pct = Math.round((count / 3) * 100);
+                itemProgressFill.style.width = pct + '%';
+                collectedCountEl.textContent = count;
+                if (count >= 3 && !btnToQuiz.style.display.includes('inline')) {
+                    btnToQuiz.style.display = 'inline-block';
+                    itemFeedback.textContent = '✅ 全部收集完毕！';
+                    itemFeedback.style.color = '#51cf66';
+                    showModal('🎒', '收集完成！前往趣味问答吧~');
+                }
+            }
+
+            itemGrid.addEventListener('click', function(e) {
+                const card = e.target.closest('.item-card');
+                if (!card) return;
+                if (card.classList.contains('collected')) return;
+                const itemType = card.getAttribute('data-item');
+
+                if (targetItems.includes(itemType) && !collectedItems.includes(itemType)) {
+                    // 正确目标物品
+                    collectedItems.push(itemType);
+                    card.classList.add('collected');
+                    spawnStarEvent(card);
+                    itemFeedback.textContent = '✅ 收集到 ' + card.textContent.trim() + '！';
+                    itemFeedback.style.color = '#51cf66';
+                    updateItemProgress();
+                    if (collectedItems.length >= 3) {
+                        showModal('🌟', '太厉害了！全部收集完成！');
+                    }
+                } else if (targetItems.includes(itemType) && collectedItems.includes(itemType)) {
+                    // 已经收集过了
+                    itemFeedback.textContent = '⚠️ 这个已经收集过了~';
+                    itemFeedback.style.color = '#f9a826';
+                } else {
+                    // 错误物品
+                    card.classList.add('highlight-wrong');
+                    setTimeout(() => card.classList.remove('highlight-wrong'), 500);
+                    itemFeedback.textContent = '❌ 这不是目标物品哦，需要⭐🍄🪶';
+                    itemFeedback.style.color = '#ff6b6b';
+                    showModal('😅', '这个不是目标物品哦！\n请收集：⭐星星 🍄蘑菇 🪶羽毛');
+                }
+            });
+
+            btnToQuiz.addEventListener('click', () => {
+                // 重置问答状态
+                quizSolved = false;
+                document.getElementById('quizFeedback').textContent = '';
+                document.getElementById('btnToResult').style.display = 'none';
+                // 恢复选项样式
+                document.querySelectorAll('#quizOptionsContainer .quiz-option').forEach(opt => {
+                    opt.classList.remove('correct-pick', 'wrong-pick');
+                    opt.style.pointerEvents = 'auto';
+                });
+                showPage('quiz');
+            });
+
+            // ==================== 趣味问答 ====================
+            const quizOptionsContainer = document.getElementById('quizOptionsContainer');
+            const quizFeedback = document.getElementById('quizFeedback');
+            const btnToResult = document.getElementById('btnToResult');
+
+            quizOptionsContainer.addEventListener('click', function(e) {
+                if (quizSolved) return;
+                const option = e.target.closest('.quiz-option');
+                if (!option) return;
+                const answer = option.getAttribute('data-answer');
+
+                if (answer === 'water') {
+                    // 正确
+                    quizSolved = true;
+                    option.classList.add('correct-pick');
+                    quizFeedback.textContent = '✅ 答对了！水越洗越脏（因为洗东西的水会变脏）';
+                    quizFeedback.style.color = '#51cf66';
+                    btnToResult.style.display = 'inline-block';
+                    showModal('🧠', '聪明！水确实越洗越脏！', () => {
+                        btnToResult.scrollIntoView({ behavior: 'smooth' });
+                    });
+                    spawnStarEvent(option);
+                    // 禁用其他选项
+                    document.querySelectorAll('#quizOptionsContainer .quiz-option').forEach(o => {
+                        if (o !== option) o.style.pointerEvents = 'none';
+                    });
+                } else {
+                    // 错误
+                    option.classList.add('wrong-pick');
+                    setTimeout(() => option.classList.remove('wrong-pick'), 500);
+                    quizFeedback.textContent = '❌ 不对哦，再想想~';
+                    quizFeedback.style.color = '#ff6b6b';
+                    showModal('😅', '不对哦！提示：清洁用的东西...');
+                }
+            });
+
+            btnToResult.addEventListener('click', () => {
+                showPage('result');
+                // 结算时撒星
+                setTimeout(() => {
+                    const resultEl = document.getElementById('pageResult');
+                    const rect = resultEl.getBoundingClientRect();
+                    const containerRect = document.getElementById('gameContainer').getBoundingClientRect();
+                    for (let i = 0; i < 5; i++) {
+                        setTimeout(() => {
+                            const x = rect.left - containerRect.left + Math.random() * rect.width;
+                            const y = rect.top - containerRect.top + Math.random() * rect.height * 0.6;
+                            spawnStar(x, y);
+                        }, i * 200);
+                    }
+                }, 300);
+            });
+
+            // ==================== 重新开始 ====================
+            document.getElementById('btnRestart').addEventListener('click', () => {
+                // 重置所有状态
+                diff1Solved = false;
+                diff2Solved = false;
+                diff3Solved = false;
+                quizSolved = false;
+                collectedItems = [];
+                updateItemProgress();
+                // 恢复找不同
+                document.querySelectorAll('.diff-box').forEach(b => b.classList.remove('highlight-correct',
+                    'highlight-wrong'));
+                document.querySelectorAll('[id^="diffFeedback"]').forEach(el => { el.textContent = '';
+                    el.style.color = '#5c3d1e'; });
+                document.getElementById('btnToDiff2').style.display = 'none';
+                document.getElementById('btnToDiff3').style.display = 'none';
+                document.getElementById('btnToItem').style.display = 'none';
+                // 恢复物品
+                document.querySelectorAll('#itemGrid .item-card').forEach(card => {
+                    card.classList.remove('collected', 'highlight-wrong');
+                    card.style.pointerEvents = 'auto';
+                });
+                itemFeedback.textContent = '';
+                btnToQuiz.style.display = 'none';
+                // 恢复问答
+                document.querySelectorAll('#quizOptionsContainer .quiz-option').forEach(opt => {
+                    opt.classList.remove('correct-pick', 'wrong-pick');
+                    opt.style.pointerEvents = 'auto';
+                });
+                quizFeedback.textContent = '';
+                btnToResult.style.display = 'none';
+                // 回首页
+                showPage('home');
+                if (!musicPlaying) startMusic();
+            });
+
+            // ==================== 初始化 ====================
+            showPage('home');
+            updateItemProgress();
+
+            // ==================== 全局点击初始化音频 ====================
+            document.addEventListener('click', function initAudioOnce() {
+                initAudio();
+            }, { once: true });
+
+            console.log('🌿 轻休闲闯关H5小游戏已就绪！');
+            console.log('📋 8个页面：首页|规则|找不同x3|物品挑战|趣味问答|结算');
+            console.log('🎵 背景音乐 | ✨ 关键帧动画 | 📊 进度动画 | 🔗 关联动画');
+        })();
+    </script>
+</body>
+</html>
